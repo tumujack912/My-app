@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Expense Notebook</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f1;--page:#fff;--ink:#14283a;--line:#b9d3e0;--accent:#1f6f5c;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10191f;--page:#17242c;--ink:#e6eef2;--line:#35505f;--accent:#69c7ac;--on:#10191f}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:17px system-ui,sans-serif}
+main{max-width:480px;margin:auto}
+h1{font:700 26px Georgia,serif;margin:0 0 12px}
+input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--page);color:var(--ink);width:100%;margin-bottom:8px}
+button.add{background:var(--accent);color:var(--on);border:0;font-weight:700}
+.totals{display:flex;gap:16px;margin:12px 0}
+.totals b{display:block;font-size:22px}
+ul{list-style:none;margin:0;padding:0 12px;background:var(--page);border-radius:8px}
+li{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}
+li small{display:block;opacity:.7}
+li button{width:auto;margin:0;padding:6px 10px}
+</style>
+</head>
+<body>
+<main>
+<h1>My Expense Notebook</h1>
+<input id="what" placeholder="What did you buy?">
+<input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount">
+<input id="date" type="date">
+<button class="add" id="add">Save expense</button>
+<div class="totals"><div>Today<b id="today">0</b></div><div>This month<b id="month">0</b></div></div>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='myExpenses';
+let items=[];
+try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const now=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const fmt=n=>n.toLocaleString(undefined,{maximumFractionDigits:2});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){alert('Could not save on this phone.')}}
+function show(){
+  const t=now();
+  const sum=f=>fmt(items.filter(f).reduce((a,x)=>a+x.amt,0));
+  $('today').textContent=sum(x=>x.date===t);
+  $('month').textContent=sum(x=>x.date.slice(0,7)===t.slice(0,7));
+  $('list').replaceChildren(...[...items].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{
+    const li=document.createElement('li'),s=document.createElement('span'),d=document.createElement('small'),m=document.createElement('strong'),b=document.createElement('button');
+    s.textContent=x.what;d.textContent=x.date;s.append(d);
+    m.textContent=fmt(x.amt);
+    b.textContent='Delete';
+    b.onclick=()=>{if(confirm('Delete this expense?')){items=items.filter(y=>y!==x);save();show()}};
+    li.append(s,m,b);return li;
+  }));
+}
+$('date').value=now();
+$('add').onclick=()=>{
+  const what=$('what').value.trim(),amt=parseFloat($('amt').value);
+  if(!what||!(amt>0)){alert('Enter what you bought and an amount.');return}
+  items.push({what,amt,date:$('date').value||now()});
+  save();show();$('what').value='';$('amt').value='';
+};
+show();
+</script>
+</body>
+</html>
